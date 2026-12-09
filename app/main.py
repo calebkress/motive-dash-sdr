@@ -1,3 +1,4 @@
+import datetime
 import re
 from pathlib import Path
 from typing import Optional
@@ -23,6 +24,7 @@ app = FastAPI(title="Motive ENT SDR Funnel Visualizer")
 
 class IngestRequest(BaseModel):
     label: str
+    period_date: Optional[str] = None
     quota: int = 10
     raw_left: str
     raw_right: Optional[str] = None
@@ -68,15 +70,30 @@ async def ingest_snapshot(payload: IngestRequest):
         final_id = f"{slug}-{counter}"
         counter += 1
 
+    period_date = (payload.period_date or "").strip() or datetime.date.today().isoformat()
+
     new_snap = {
         "id": final_id,
         "label": payload.label.strip(),
+        "period_date": period_date,
         "quota": payload.quota,
         "reps": reps,
     }
     snapshots.insert(0, new_snap)
     save_snapshots(snapshots)
     return {"id": final_id}
+
+
+@app.delete("/api/snapshots/{snapshot_id}")
+async def delete_snapshot(snapshot_id: str):
+    snapshots = load_snapshots()
+    if len(snapshots) <= 1:
+        raise HTTPException(status_code=400, detail="Cannot delete the last remaining snapshot.")
+    updated = [s for s in snapshots if s["id"] != snapshot_id]
+    if len(updated) == len(snapshots):
+        raise HTTPException(status_code=404, detail="Snapshot not found.")
+    save_snapshots(updated)
+    return {"ok": True}
 
 
 @app.post("/api/simulate")

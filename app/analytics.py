@@ -1,6 +1,8 @@
 import calendar
 import datetime
 import json
+import os
+import shutil
 import statistics
 from pathlib import Path
 from typing import Any, Dict, List
@@ -11,6 +13,7 @@ SEED_SNAPSHOTS = [
     {
         "id": "nov-full",
         "label": "November (Full Month)",
+        "period_date": "2026-11-30",
         "quota": 10,
         "reps": [
             {"name": "Benjamin Brittan", "team": "ENT SDR", "booked": 12, "conv_rate": 18.0, "held": 14, "held_rate": 88.0, "calls": 790, "connect_rate": 11.0, "prospects": 238},
@@ -30,12 +33,22 @@ def load_snapshots() -> List[Dict[str, Any]]:
     if not DATA_FILE.exists():
         save_snapshots(SEED_SNAPSHOTS)
         return SEED_SNAPSHOTS
-    return json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    snapshots = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    # Sort chronologically newest-first when period_date is present, preserving existing order otherwise
+    return sorted(
+        snapshots,
+        key=lambda s: s.get("period_date", ""),
+        reverse=True,
+    ) if any(s.get("period_date") for s in snapshots) else snapshots
 
 
 def save_snapshots(snapshots: List[Dict[str, Any]]) -> None:
     DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
-    DATA_FILE.write_text(json.dumps(snapshots, indent=2), encoding="utf-8")
+    if DATA_FILE.exists():
+        shutil.copy2(DATA_FILE, DATA_FILE.with_suffix(".json.bak"))
+    tmp_file = DATA_FILE.with_suffix(".json.tmp")
+    tmp_file.write_text(json.dumps(snapshots, indent=2), encoding="utf-8")
+    os.replace(tmp_file, DATA_FILE)
 
 
 def _business_day_stats() -> Dict[str, Any]:
@@ -51,6 +64,7 @@ def _business_day_stats() -> Dict[str, Any]:
                 remaining_bdays += 1
     return {
         "month_name": today.strftime("%B %Y"),
+        "today_iso": today.isoformat(),
         "total_bdays": total_bdays,
         "remaining_bdays": max(1, remaining_bdays),
         "elapsed_bdays": max(0, total_bdays - remaining_bdays),
@@ -92,7 +106,6 @@ def compute_dashboard_analytics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         calls_per_prospect = round(r["calls"] / r["prospects"], 1) if r["prospects"] > 0 else 0.0
         attainment = round((r["held"] / quota) * 100.0, 1) if quota > 0 else 0.0
 
-        # Per 100 dials normalized funnel
         p100_connects = round(r["connect_rate"], 1)
         p100_booked = round(p100_connects * (r["conv_rate"] / 100.0), 2)
         p100_held = round((r["held"] / r["calls"]) * 100.0, 2) if r["calls"] > 0 else 0.0
