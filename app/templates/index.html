@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motive ENT SDR Funnel Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">ENT SDR Leaderboard & Funnel Diagnostics</h1>
+        <p class="text-sm text-slate-400">Effort vs. Efficiency • Normalized Funnel Waterfall • Ramp Simulator</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <select id="snapshotSelect" onchange="window.location.href='/?snapshot_id=' + this.value"
+          class="bg-slate-900 border border-slate-700 text-sm rounded-lg px-3 py-2 text-slate-200">
+          {% for snap in snapshots %}
+          <option value="{{ snap.id }}" {% if snap.id == active_id %}selected{% endif %}>{{ snap.label }} (Quota: {{ snap.quota }})</option>
+          {% endfor %}
+        </select>
+        <button onclick="toggleModal(true)"
+          class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+          + Paste Snapshot
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Benchmark Strip -->
+    <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase">Avg Held (Quota {{ analytics.snapshot.quota }})</div>
+        <div class="text-2xl font-bold text-emerald-400 mt-1">{{ analytics.averages.held }}</div>
+        <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.held }}</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase">Avg Booked</div>
+        <div class="text-2xl font-bold text-white mt-1">{{ analytics.averages.booked }}</div>
+        <div class="text-xs text-slate-500 mt-1">Prospects: {{ analytics.averages.prospects }}</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase">Avg Outbound Calls</div>
+        <div class="text-2xl font-bold text-white mt-1">{{ analytics.averages.calls }}</div>
+        <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.calls }}</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase">Correct Connect %</div>
+        <div class="text-2xl font-bold text-sky-400 mt-1">{{ analytics.averages.connect_rate }}%</div>
+        <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.connect_rate }}%</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase">Meeting Conv %</div>
+        <div class="text-2xl font-bold text-amber-400 mt-1">{{ analytics.averages.conv_rate }}%</div>
+        <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.conv_rate }}%</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase">Meetings Held %</div>
+        <div class="text-2xl font-bold text-purple-400 mt-1">{{ analytics.averages.held_rate }}%</div>
+        <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.held_rate }}%</div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <h2 class="text-sm font-semibold text-slate-200 mb-1">Effort vs. Output Quadrant (Bubble Size = Show Rate %)</h2>
+        <p class="text-xs text-slate-400 mb-2">Dashed lines = Team Medians. Top-left = Snipers; Bottom-right = Volume/Show-Rate Leaks.</p>
+        <div id="quadrantChart" class="w-full h-80"></div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <h2 class="text-sm font-semibold text-slate-200 mb-1">Stage Conversion Rates vs. Team Median</h2>
+        <p class="text-xs text-slate-400 mb-2">Spot who to shadow for Data (Connect %), Pitch (Conv %), and Show Defense (Held %).</p>
+        <div id="rateChart" class="w-full h-80"></div>
+      </div>
+    </div>
+
+    <!-- Ramp Simulator -->
+    <div class="bg-slate-900 border border-indigo-900/60 rounded-xl p-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-indigo-300">My Ramp & Quota Pacing Simulator</h2>
+          <p class="text-xs text-slate-400">Model your monthly output against this exact leaderboard.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="applyPreset(850, 12, 25, 90)" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">75% Mongo Motor + Sniper</button>
+          <button onclick="applyPreset(650, 13, 27, 92)" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Ayo Data + Elle Pitch</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-6 items-center">
+        <div>
+          <label class="flex justify-between text-xs text-slate-300 mb-1">
+            <span>Monthly Calls</span><span id="valCalls" class="font-bold text-white">750</span>
+          </label>
+          <input id="simCalls" type="range" min="200" max="1400" step="10" value="750" oninput="runSim()" class="w-full accent-indigo-500" />
+        </div>
+        <div>
+          <label class="flex justify-between text-xs text-slate-300 mb-1">
+            <span>Correct Connect %</span><span id="valConn" class="font-bold text-sky-400">11%</span>
+          </label>
+          <input id="simConn" type="range" min="3" max="25" step="0.5" value="11" oninput="runSim()" class="w-full accent-sky-500" />
+        </div>
+        <div>
+          <label class="flex justify-between text-xs text-slate-300 mb-1">
+            <span>Connect → Booked %</span><span id="valConv" class="font-bold text-amber-400">22%</span>
+          </label>
+          <input id="simConv" type="range" min="5" max="50" step="1" value="22" oninput="runSim()" class="w-full accent-amber-500" />
+        </div>
+        <div>
+          <label class="flex justify-between text-xs text-slate-300 mb-1">
+            <span>Meetings Held %</span><span id="valHeld" class="font-bold text-purple-400">88%</span>
+          </label>
+          <input id="simHeld" type="range" min="20" max="100" step="1" value="88" oninput="runSim()" class="w-full accent-purple-500" />
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
+          <div class="text-xs text-slate-400">Projected Held / Month</div>
+          <div id="simResultHeld" class="text-3xl font-extrabold text-emerald-400 mt-0.5">--</div>
+          <div id="simResultMeta" class="text-xs text-slate-400 mt-1">--</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Diagnostic Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="px-5 py-3 border-b border-slate-800 flex justify-between items-center">
+        <h2 class="text-sm font-semibold text-slate-200">Full Funnel Breakdown & Bottleneck Diagnostics</h2>
+        <span class="text-xs text-slate-400">Sorted by Meetings Held</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3">Rep</th>
+              <th class="px-4 py-3">Held (Quota %)</th>
+              <th class="px-4 py-3">Booked</th>
+              <th class="px-4 py-3">Calls</th>
+              <th class="px-4 py-3">Est. Connects</th>
+              <th class="px-4 py-3">Connect %</th>
+              <th class="px-4 py-3">Conv %</th>
+              <th class="px-4 py-3">Held %</th>
+              <th class="px-4 py-3">Dials / Held</th>
+              <th class="px-4 py-3">Primary Diagnostic</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800">
+            {% for r in analytics.reps %}
+            <tr class="hover:bg-slate-800/50">
+              <td class="px-4 py-3 font-medium text-white">{{ r.name }}</td>
+              <td class="px-4 py-3 font-bold {% if r.held >= analytics.snapshot.quota %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                {{ r.held }} <span class="text-xs font-normal text-slate-400">({{ r.attainment }}%)</span>
+              </td>
+              <td class="px-4 py-3">{{ r.booked }}</td>
+              <td class="px-4 py-3">{{ r.calls }}</td>
+              <td class="px-4 py-3 text-slate-300">~{{ r.est_connects }}</td>
+              <td class="px-4 py-3 text-sky-400">{{ r.connect_rate }}%</td>
+              <td class="px-4 py-3 text-amber-400">{{ r.conv_rate }}%</td>
+              <td class="px-4 py-3 text-purple-400">{{ r.held_rate }}%</td>
+              <td class="px-4 py-3 text-slate-300">{{ r.dials_per_held }}</td>
+              <td class="px-4 py-3">
+                <span class="text-xs px-2.5 py-1 rounded-full {% if 'Balanced' in r.diagnosis %}bg-emerald-950 text-emerald-300 border border-emerald-800{% else %}bg-amber-950 text-amber-300 border border-amber-800{% endif %}">
+                  {{ r.diagnosis }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Paste Ingest Modal -->
+  <div id="ingestModal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-2xl w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-white">Paste Leaderboard Snapshot</h3>
+        <button onclick="toggleModal(false)" class="text-slate-400 hover:text-white">&times;</button>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Snapshot Label</label>
+          <input id="snapLabel" type="text" placeholder="e.g. Dec MTD Week 2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Monthly Held Quota</label>
+          <input id="snapQuota" type="number" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Paste Full Table (TSV/CSV) or Left Pane</label>
+        <textarea id="rawLeft" rows="5" placeholder="Name	Team	Cumulative meetings booked	Meeting conversion rate	Meetings held	Meetings held rate	Outbound calls	Correct connect rate	Prospects added..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-200"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Optional: Right Scroll Pane (if table scrolled horizontally)</label>
+        <textarea id="rawRight" rows="4" placeholder="Leave blank if all 9 columns copied above..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-200"></textarea>
+      </div>
+      <div id="ingestError" class="hidden text-xs text-rose-400"></div>
+      <div class="flex justify-end gap-3">
+        <button onclick="toggleModal(false)" class="px-4 py-2 text-sm text-slate-400 hover:text-white">Cancel</button>
+        <button onclick="submitIngest()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg">Save & Visualize</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {{ analytics | tojson }};
+    const ACTIVE_ID = "{{ active_id }}";
+
+    function renderCharts() {
+      const reps = DATA.reps;
+
+      // 1. Quadrant Scatter
+      Plotly.newPlot('quadrantChart', [{
+        x: reps.map(r => r.calls),
+        y: reps.map(r => r.held),
+        text: reps.map(r => `${r.name.split(' ')[0]} (${r.held} held, ${r.held_rate}% show)`),
+        mode: 'markers+text',
+        textposition: 'top center',
+        textfont: { color: '#e2e8f0', size: 11 },
+        marker: {
+          size: reps.map(r => Math.max(14, r.held_rate * 0.35)),
+          color: reps.map(r => r.held >= DATA.snapshot.quota ? '#34d399' : '#fb7185'),
+          opacity: 0.85,
+          line: { color: '#0f172a', width: 1.5 }
+        }
+      }], {
+        paper_bgcolor: 'transparent',
+        plot_bgcolor: 'transparent',
+        margin: { t: 20, r: 20, b: 40, l: 45 },
+        xaxis: { title: 'Outbound Calls', color: '#94a3b8', gridcolor: '#1e293b', range: [450, 860] },
+        yaxis: { title: 'Meetings Held', color: '#94a3b8', gridcolor: '#1e293b', range: [6, 16] },
+        shapes: [
+          { type: 'line', x0: DATA.medians.calls, x1: DATA.medians.calls, y0: 6, y1: 16, line: { color: '#475569', dash: 'dash', width: 1 } },
+          { type: 'line', x0: 450, x1: 860, y0: DATA.medians.held, y1: DATA.medians.held, line: { color: '#475569', dash: 'dash', width: 1 } }
+        ]
+      }, { displayModeBar: false, responsive: true });
+
+      // 2. Grouped Rate Bars
+      const names = reps.map(r => r.name.split(' ')[0]);
+      Plotly.newPlot('rateChart', [
+        { name: 'Connect %', x: names, y: reps.map(r => r.connect_rate), type: 'bar', marker: { color: '#38bdf8' } },
+        { name: 'Conv %', x: names, y: reps.map(r => r.conv_rate), type: 'bar', marker: { color: '#fbbf24' } },
+        { name: 'Held %', x: names, y: reps.map(r => r.held_rate), type: 'bar', marker: { color: '#c084fc' } }
+      ], {
+        barmode: 'group',
+        paper_bgcolor: 'transparent',
+        plot_bgcolor: 'transparent',
+        margin: { t: 20, r: 20, b: 40, l: 40 },
+        xaxis: { color: '#94a3b8' },
+        yaxis: { title: '%', color: '#94a3b8', gridcolor: '#1e293b' },
+        legend: { orientation: 'h', y: 1.12, font: { color: '#cbd5e1' } }
+      }, { displayModeBar: false, responsive: true });
+    }
+
+    function applyPreset(calls, conn, conv, held) {
+      document.getElementById('simCalls').value = calls;
+      document.getElementById('simConn').value = conn;
+      document.getElementById('simConv').value = conv;
+      document.getElementById('simHeld').value = held;
+      runSim();
+    }
+
+    async function runSim() {
+      const calls = parseInt(document.getElementById('simCalls').value);
+      const conn = parseFloat(document.getElementById('simConn').value);
+      const conv = parseFloat(document.getElementById('simConv').value);
+      const held = parseFloat(document.getElementById('simHeld').value);
+
+      document.getElementById('valCalls').innerText = calls;
+      document.getElementById('valConn').innerText = conn + '%';
+      document.getElementById('valConv').innerText = conv + '%';
+      document.getElementById('valHeld').innerText = held + '%';
+
+      const res = await fetch('/api/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          snapshot_id: ACTIVE_ID,
+          monthly_calls: calls,
+          connect_rate: conn,
+          conv_rate: conv,
+          held_rate: held
+        })
+      });
+      const data = await res.json();
+      document.getElementById('simResultHeld').innerText = data.est_held;
+      document.getElementById('simResultMeta').innerText =
+        `${data.attainment_pct}% Quota • Rank #${data.projected_rank}/${data.total_reps} (${data.est_booked} booked)`;
+    }
+
+    function toggleModal(show) {
+      document.getElementById('ingestModal').classList.toggle('hidden', !show);
+    }
+
+    async function submitIngest() {
+      const errEl = document.getElementById('ingestError');
+      errEl.classList.add('hidden');
+      const payload = {
+        label: document.getElementById('snapLabel').value || 'New Snapshot',
+        quota: parseInt(document.getElementById('snapQuota').value) || 10,
+        raw_left: document.getElementById('rawLeft').value,
+        raw_right: document.getElementById('rawRight').value
+      };
+      const res = await fetch('/api/ingest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.innerText = data.detail || 'Parse error';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      window.location.href = '/?snapshot_id=' + data.id;
+    }
+
+    renderCharts();
+    runSim();
+  </script>
+</body>
+</html>
