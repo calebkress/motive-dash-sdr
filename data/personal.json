@@ -1,0 +1,146 @@
+{
+  "rep_name": "Caleb Kress",
+  "monthly_quota": 10,
+  "daily_logs": [
+    {
+      "date": "2026-12-01",
+      "dials": 48,
+      "connects": 6,
+      "booked": 1,
+      "held": 1,
+      "no_shows": 0,
+      "prospects": 12,
+      "notes": "7:30 AM ET Fleet Maintenance block hit 3 connects; booked VP Ops."
+    },
+    {
+      "date": "2026-12-02",
+      "dials": 52,
+      "connects": 5,
+      "booked": 1,
+      "held": 0,
+      "no_shows": 0,
+      "prospects": 14,
+      "notes": "Multi-threaded CFO onto Thursday safety demo."
+    },
+    {
+      "date": "2026-12-03",
+      "dials": 44,
+      "connects": 6,
+      "booked": 2,
+      "held": 1,
+      "no_shows": 0,
+      "prospects": 9,
+      "notes": "4.8x touch persistence paying off on Midwest regional carriers."
+    },
+    {
+      "date": "2026-12-04",
+      "dials": 55,
+      "connects": 7,
+      "booked": 1,
+      "held": 1,
+      "no_shows": 1,
+      "prospects": 13,
+      "notes": "One single-threaded dispatch manager no-showed; rescheduled for next week."
+    },
+    {
+      "date": "2026-12-07",
+      "dials": 50,
+      "connects": 6,
+      "booked": 2,
+      "held": 1,
+      "no_shows": 0,
+      "prospects": 11,
+      "notes": "3:45 PM PT Fleet Director call block converted 2 demos."
+    },
+    {
+      "date": "2026-12-08",
+      "dials": 46,
+      "connects": 5,
+      "booked": 1,
+      "held": 1,
+      "no_shows": 0,
+      "prospects": 10,
+      "notes": "Sent pre-call CSA/safety brief 24h out; 100% hold today."
+    }
+  ],
+  "meetings": [
+    {
+      "id": "mtg-01",
+      "account": "Heartland Refrigerated Express",
+      "fleet_size": "240 power units",
+      "contact": "Marcus Vance",
+      "title": "VP of Safety & Compliance",
+      "meeting_date": "2026-12-03",
+      "status": "Held",
+      "invite_accepted": true,
+      "multi_threaded": true,
+      "confirmed_24h": true,
+      "notes": "Strong camera + ELD consolidation fit; AE qualified Stage 2."
+    },
+    {
+      "id": "mtg-02",
+      "account": "Blue Ridge Dedicated Logistics",
+      "fleet_size": "165 power units",
+      "contact": "Denise Holloway",
+      "title": "Director of Fleet Maintenance",
+      "meeting_date": "2026-12-08",
+      "status": "Held",
+      "invite_accepted": true,
+      "multi_threaded": true,
+      "confirmed_24h": true,
+      "notes": "Looped in CFO for renewal comparison."
+    },
+    {
+      "id": "mtg-03",
+      "account": "Lone Star Bulk Transport",
+      "fleet_size": "310 power units",
+      "contact": "Travis McAllister",
+      "title": "Director of Operations",
+      "meeting_date": "2026-12-10",
+      "status": "Scheduled",
+      "invite_accepted": false,
+      "multi_threaded": false,
+      "confirmed_24h": false,
+      "notes": "Tomorrow\u2014call mobile before 8:30 AM CT and invite Safety Manager."
+    },
+    {
+      "id": "mtg-04",
+      "account": "Cascade Intermodal Freight",
+      "fleet_size": "190 power units",
+      "contact": "Elena Rostova",
+      "title": "VP Finance",
+      "meeting_date": "2026-12-11",
+      "status": "Confirmed 24h",
+      "invite_accepted": true,
+      "multi_threaded": false,
+      "confirmed_24h": true,
+      "notes": "Accepted; ask Elena to forward invite to Fleet Director."
+    },
+    {
+      "id": "mtg-05",
+      "account": "Great Lakes Cold Chain",
+      "fleet_size": "420 power units",
+      "contact": "Greg Kowalski",
+      "title": "SVP Fleet & Safety",
+      "meeting_date": "2026-12-15",
+      "status": "Scheduled",
+      "invite_accepted": true,
+      "multi_threaded": true,
+      "confirmed_24h": false,
+      "notes": "Locked in with Safety + Maintenance."
+    },
+    {
+      "id": "mtg-06",
+      "account": "Sunbelt Heavy Haul",
+      "fleet_size": "140 power units",
+      "contact": "Ray Castellanos",
+      "title": "Fleet Manager",
+      "meeting_date": "2027-01-06",
+      "status": "Scheduled",
+      "invite_accepted": true,
+      "multi_threaded": false,
+      "confirmed_24h": false,
+      "notes": "January Q1 carryover bank."
+    }
+  ]
+}

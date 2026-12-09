@@ -22,260 +22,477 @@
       <div id="tzClocks" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
     </div>
 
-    <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">ENT SDR Leaderboard & Funnel Diagnostics</h1>
-        <p class="text-sm text-slate-400">
-          {{ analytics.calendar.month_name }} • <span class="text-slate-200 font-medium">{{ analytics.calendar.remaining_bdays }} business days remaining</span> ({{ analytics.calendar.total_bdays }} total in month)
-        </p>
+    <!-- Header + View Switcher -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-4">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-white">Motive ENT SDR Command Center</h1>
+          <p class="text-sm text-slate-400">
+            {{ analytics.calendar.month_name }} • <span class="text-slate-200 font-medium">{{ analytics.calendar.remaining_bdays }} business days remaining</span> ({{ analytics.calendar.total_bdays }} total)
+          </p>
+        </div>
+
+        <!-- Primary Tab Toggle -->
+        <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800 self-start">
+          <button type="button" id="tabTeamBtn" onclick="switchView('team')"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">
+            Team Leaderboard
+          </button>
+          <button type="button" id="tabPersonalBtn" onclick="switchView('personal')"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+            My Execution & Pipeline
+            {% if personal.summary.at_risk_count > 0 %}
+            <span class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-1.5 py-0.2 rounded-full text-[10px]">
+              {{ personal.summary.at_risk_count }}
+            </span>
+            {% endif %}
+          </button>
+        </div>
       </div>
-      <div class="flex items-center gap-2.5">
-        <select id="snapshotSelect" onchange="window.location.href='/?snapshot_id=' + this.value"
+
+      <!-- Context Actions -->
+      <div id="teamControls" class="flex items-center gap-2.5">
+        <select id="snapshotSelect" onchange="window.location.href='/?view=team&snapshot_id=' + this.value"
           class="bg-slate-900 border border-slate-700 text-sm rounded-lg px-3 py-2 text-slate-200">
           {% for snap in snapshots %}
           <option value="{{ snap.id }}" {% if snap.id == active_id %}selected{% endif %}>{{ snap.label }} (Quota: {{ snap.quota }})</option>
           {% endfor %}
         </select>
         {% if snapshots|length > 1 %}
-        <button onclick="deleteActiveSnapshot()" title="Delete active snapshot"
+        <button type="button" onclick="deleteActiveSnapshot()" title="Delete active snapshot"
           class="bg-slate-900 hover:bg-rose-950 border border-slate-700 hover:border-rose-800 text-slate-400 hover:text-rose-300 text-sm px-3 py-2 rounded-lg transition">
           Delete
         </button>
         {% endif %}
-        <button onclick="toggleModal(true)"
+        <button type="button" onclick="toggleModal('ingestModal', true)"
           class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
           + Paste Snapshot
         </button>
       </div>
-    </div>
 
-    <!-- KPI Benchmark Strip -->
-    <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase">Avg Held (Quota {{ analytics.snapshot.quota }})</div>
-        <div class="text-2xl font-bold text-emerald-400 mt-1">{{ analytics.averages.held }}</div>
-        <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.held }}</div>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase">Avg Booked</div>
-        <div class="text-2xl font-bold text-white mt-1">{{ analytics.averages.booked }}</div>
-        <div class="text-xs text-slate-500 mt-1">Prospects: {{ analytics.averages.prospects }}</div>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase">Avg Outbound Calls</div>
-        <div class="text-2xl font-bold text-white mt-1">{{ analytics.averages.calls }}</div>
-        <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.calls }}</div>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase">Correct Connect %</div>
-        <div class="text-2xl font-bold text-sky-400 mt-1">{{ analytics.averages.connect_rate }}%</div>
-        <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.connect_rate }}%</div>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase">Meeting Conv %</div>
-        <div class="text-2xl font-bold text-amber-400 mt-1">{{ analytics.averages.conv_rate }}%</div>
-        <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.conv_rate }}%</div>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase">Meetings Held %</div>
-        <div class="text-2xl font-bold text-purple-400 mt-1">{{ analytics.averages.held_rate }}%</div>
-        <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.held_rate }}%</div>
+      <div id="personalControls" class="hidden flex items-center gap-2.5">
+        <button type="button" onclick="toggleModal('logModal', true)"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition">
+          + Log Today's Dials
+        </button>
+        <button type="button" onclick="toggleModal('meetingModal', true)"
+          class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+          + Add Booked Meeting
+        </button>
       </div>
     </div>
 
-    <!-- 3-Chart Row -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <h2 class="text-sm font-semibold text-slate-200 mb-1">Effort vs. Output Quadrant</h2>
-        <p class="text-xs text-slate-400 mb-2">Bubble = Show Rate %. Dashed = Medians.</p>
-        <div id="quadrantChart" class="w-full h-72"></div>
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: TEAM LEADERBOARD & BENCHMARKS                                 -->
+    <!-- ===================================================================== -->
+    <div id="teamView" class="space-y-5">
+      <!-- KPI Benchmark Strip -->
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">Avg Held (Quota {{ analytics.snapshot.quota }})</div>
+          <div class="text-2xl font-bold text-emerald-400 mt-1">{{ analytics.averages.held }}</div>
+          <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.held }}</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">Avg Booked</div>
+          <div class="text-2xl font-bold text-white mt-1">{{ analytics.averages.booked }}</div>
+          <div class="text-xs text-slate-500 mt-1">Prospects: {{ analytics.averages.prospects }}</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">Avg Outbound Calls</div>
+          <div class="text-2xl font-bold text-white mt-1">{{ analytics.averages.calls }}</div>
+          <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.calls }}</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">Correct Connect %</div>
+          <div class="text-2xl font-bold text-sky-400 mt-1">{{ analytics.averages.connect_rate }}%</div>
+          <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.connect_rate }}%</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">Meeting Conv %</div>
+          <div class="text-2xl font-bold text-amber-400 mt-1">{{ analytics.averages.conv_rate }}%</div>
+          <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.conv_rate }}%</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">Meetings Held %</div>
+          <div class="text-2xl font-bold text-purple-400 mt-1">{{ analytics.averages.held_rate }}%</div>
+          <div class="text-xs text-slate-500 mt-1">Median: {{ analytics.medians.held_rate }}%</div>
+        </div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <h2 class="text-sm font-semibold text-slate-200 mb-1">Stage Conversion Rates (%)</h2>
-        <p class="text-xs text-slate-400 mb-2">Connect % • Conv % • Held % by rep.</p>
-        <div id="rateChart" class="w-full h-72"></div>
+
+      <!-- 3-Chart Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 min-w-0 overflow-hidden">
+          <h2 class="text-sm font-semibold text-slate-200 mb-1">Effort vs. Output Quadrant</h2>
+          <p class="text-xs text-slate-400 mb-2">Bubble = Show Rate %. Dashed = Medians.</p>
+          <div id="quadrantChart" class="w-full h-72"></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 min-w-0 overflow-hidden">
+          <h2 class="text-sm font-semibold text-slate-200 mb-1">Stage Conversion Rates (%)</h2>
+          <p class="text-xs text-slate-400 mb-2">Connect % • Conv % • Held % by rep.</p>
+          <div id="rateChart" class="w-full h-72"></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 min-w-0 overflow-hidden">
+          <h2 class="text-sm font-semibold text-slate-200 mb-1">Held Meetings per 100 Dials</h2>
+          <p class="text-xs text-slate-400 mb-2">Volume-normalized per-dial yield.</p>
+          <div id="yieldChart" class="w-full h-72"></div>
+        </div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <h2 class="text-sm font-semibold text-slate-200 mb-1">Held Meetings per 100 Dials</h2>
-        <p class="text-xs text-slate-400 mb-2">Volume-normalized per-dial yield.</p>
-        <div id="yieldChart" class="w-full h-72"></div>
+
+      <!-- Side-by-Side Simulators -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Forward Meeting Projector -->
+        <div class="bg-slate-900 border border-indigo-900/60 rounded-xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <h2 class="text-base font-semibold text-indigo-300">Forward Meeting Projector</h2>
+            <p class="text-xs text-slate-400">Adjust your volume & funnel rates to project held meetings and rank.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Outbound Calls</span><span id="valCalls" class="font-bold text-white">750</span>
+              </label>
+              <input id="simCalls" type="range" min="100" max="2500" step="10" value="750" oninput="runSim()" class="w-full accent-indigo-500" />
+            </div>
+            <div>
+              <label class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Correct Connect %</span><span id="valConn" class="font-bold text-sky-400">11%</span>
+              </label>
+              <input id="simConn" type="range" min="3" max="25" step="0.5" value="11" oninput="runSim()" class="w-full accent-sky-500" />
+            </div>
+            <div>
+              <label class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Connect → Booked %</span><span id="valConv" class="font-bold text-amber-400">22%</span>
+              </label>
+              <input id="simConv" type="range" min="5" max="50" step="1" value="22" oninput="runSim()" class="w-full accent-amber-500" />
+            </div>
+            <div>
+              <label class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Meetings Held %</span><span id="valHeld" class="font-bold text-purple-400">88%</span>
+              </label>
+              <input id="simHeld" type="range" min="20" max="100" step="1" value="88" oninput="runSim()" class="w-full accent-purple-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-800">
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
+              <div class="text-[11px] uppercase text-slate-400">Projected Held</div>
+              <div id="simResultHeld" class="text-2xl font-extrabold text-emerald-400 mt-0.5">--</div>
+              <div id="simResultMeta" class="text-[11px] text-slate-400 mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
+              <div class="text-[11px] uppercase text-slate-400">Projected Booked</div>
+              <div id="simResultBooked" class="text-2xl font-bold text-amber-400 mt-0.5">--</div>
+              <div id="simResultConnects" class="text-[11px] text-slate-400 mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
+              <div class="text-[11px] uppercase text-slate-400">Daily Pace</div>
+              <div id="simDialsDay" class="text-2xl font-bold text-white mt-0.5">--</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">dials / day</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reverse Quota & Activity Calculator -->
+        <div class="bg-slate-900 border border-emerald-900/60 rounded-xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <h2 class="text-base font-semibold text-emerald-300">Reverse Quota & Pace Calculator</h2>
+            <p class="text-xs text-slate-400">Set a target number of held meetings to see the exact daily activity required.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Target Meetings Held</span><span id="revValTarget" class="font-bold text-emerald-400">12</span>
+              </label>
+              <input id="revTarget" type="range" min="3" max="50" step="1" value="12" oninput="runReverseSim()" class="w-full accent-emerald-500" />
+            </div>
+            <div>
+              <label class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Expected Connect %</span><span id="revValConn" class="font-bold text-sky-400">11%</span>
+              </label>
+              <input id="revConn" type="range" min="3" max="25" step="0.5" value="11" oninput="runReverseSim()" class="w-full accent-sky-500" />
+            </div>
+            <div>
+              <label class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Expected Conv %</span><span id="revValConv" class="font-bold text-amber-400">20%</span>
+              </label>
+              <input id="revConv" type="range" min="5" max="50" step="1" value="20" oninput="runReverseSim()" class="w-full accent-amber-500" />
+            </div>
+            <div>
+              <label class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Expected Held %</span><span id="revValHeld" class="font-bold text-purple-400">85%</span>
+              </label>
+              <input id="revHeld" type="range" min="20" max="100" step="1" value="85" oninput="runReverseSim()" class="w-full accent-purple-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-800">
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
+              <div class="text-[11px] uppercase text-slate-400">Dials / Day Needed</div>
+              <div id="revDialsDay" class="text-2xl font-extrabold text-white mt-0.5">--</div>
+              <div id="revTotalDials" class="text-[11px] text-slate-400 mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
+              <div class="text-[11px] uppercase text-slate-400">Connects / Day</div>
+              <div id="revConnectsDay" class="text-2xl font-bold text-sky-400 mt-0.5">--</div>
+              <div id="revTotalConnects" class="text-[11px] text-slate-400 mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
+              <div class="text-[11px] uppercase text-slate-400">Bookings / Week</div>
+              <div id="revBookingsWeek" class="text-2xl font-bold text-amber-400 mt-0.5">--</div>
+              <div id="revTotalBooked" class="text-[11px] text-slate-400 mt-0.5">--</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnostic Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-800 flex justify-between items-center">
+          <h2 class="text-sm font-semibold text-slate-200">Full Funnel Breakdown & Bottleneck Diagnostics</h2>
+          <span class="text-xs text-slate-400">Sorted by Meetings Held</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm whitespace-nowrap">
+            <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
+              <tr>
+                <th class="px-3 py-3">Rep</th>
+                <th class="px-3 py-3">Held (Quota %)</th>
+                <th class="px-3 py-3">Booked</th>
+                <th class="px-3 py-3">Calls</th>
+                <th class="px-3 py-3">Calls / Prosp</th>
+                <th class="px-3 py-3">Connect %</th>
+                <th class="px-3 py-3">Conv %</th>
+                <th class="px-3 py-3">Held %</th>
+                <th class="px-3 py-3">Held / 100 Dials</th>
+                <th class="px-3 py-3">Primary Diagnostic</th>
+                <th class="px-3 py-3">+Held at Median</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              {% for r in analytics.reps %}
+              <tr class="hover:bg-slate-800/50">
+                <td class="px-3 py-2.5 font-medium text-white">{{ r.name }}</td>
+                <td class="px-3 py-2.5 font-bold {% if r.held >= analytics.snapshot.quota %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                  {{ r.held }} <span class="text-xs font-normal text-slate-400">({{ r.attainment }}%)</span>
+                </td>
+                <td class="px-3 py-2.5">{{ r.booked }}</td>
+                <td class="px-3 py-2.5">{{ r.calls }}</td>
+                <td class="px-3 py-2.5 font-medium {% if r.calls_per_prospect >= 4.0 %}text-indigo-300{% else %}text-slate-300{% endif %}">
+                  {% if r.calls_per_prospect > 0 %}{{ r.calls_per_prospect }}x{% else %}--{% endif %}
+                </td>
+                <td class="px-3 py-2.5 text-sky-400">{{ r.connect_rate }}%</td>
+                <td class="px-3 py-2.5 text-amber-400">{{ r.conv_rate }}%</td>
+                <td class="px-3 py-2.5 text-purple-400">{{ r.held_rate }}%</td>
+                <td class="px-3 py-2.5 font-semibold text-indigo-300">{{ r.p100_held }}</td>
+                <td class="px-3 py-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {% if 'Balanced' in r.diagnosis %}bg-emerald-950/90 text-emerald-300 border border-emerald-700/80{% else %}bg-amber-950/90 text-amber-300 border border-amber-700/80{% endif %}">
+                    {{ r.diagnosis }}
+                  </span>
+                </td>
+                <td class="px-3 py-2.5 font-semibold {% if r.missed_held >= 3.0 %}text-rose-400{% elif r.missed_held > 0 %}text-amber-300{% else %}text-slate-500{% endif %}">
+                  {% if r.missed_held > 0 %}+{{ r.missed_held }}{% else %}--{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
-    <!-- Side-by-Side Simulators -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-      <!-- 1. Forward Meeting Projector -->
-      <div class="bg-slate-900 border border-indigo-900/60 rounded-xl p-5 flex flex-col justify-between space-y-4">
-        <div>
-          <h2 class="text-base font-semibold text-indigo-300">Forward Meeting Projector</h2>
-          <p class="text-xs text-slate-400">Adjust your volume & funnel rates to project held meetings and rank.</p>
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: PERSONAL EXECUTION & SHOW-RATE DEFENSE                        -->
+    <!-- ===================================================================== -->
+    <div id="personalView" class="hidden space-y-5">
+      <!-- Personal KPI Strip -->
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">My MTD Held (Quota {{ personal.quota }})</div>
+          <div class="text-2xl font-bold text-emerald-400 mt-1">{{ personal.summary.total_held }} <span class="text-xs font-normal text-slate-400">({{ personal.summary.attainment }}%)</span></div>
+          <div class="text-xs text-slate-500 mt-1">+{{ personal.summary.upcoming_this_month }} on calendar</div>
         </div>
-
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="flex justify-between text-xs text-slate-300 mb-1">
-              <span>Outbound Calls</span><span id="valCalls" class="font-bold text-white">750</span>
-            </label>
-            <input id="simCalls" type="range" min="100" max="2500" step="10" value="750" oninput="runSim()" class="w-full accent-indigo-500" />
-          </div>
-          <div>
-            <label class="flex justify-between text-xs text-slate-300 mb-1">
-              <span>Correct Connect %</span><span id="valConn" class="font-bold text-sky-400">11%</span>
-            </label>
-            <input id="simConn" type="range" min="3" max="25" step="0.5" value="11" oninput="runSim()" class="w-full accent-sky-500" />
-          </div>
-          <div>
-            <label class="flex justify-between text-xs text-slate-300 mb-1">
-              <span>Connect → Booked %</span><span id="valConv" class="font-bold text-amber-400">22%</span>
-            </label>
-            <input id="simConv" type="range" min="5" max="50" step="1" value="22" oninput="runSim()" class="w-full accent-amber-500" />
-          </div>
-          <div>
-            <label class="flex justify-between text-xs text-slate-300 mb-1">
-              <span>Meetings Held %</span><span id="valHeld" class="font-bold text-purple-400">88%</span>
-            </label>
-            <input id="simHeld" type="range" min="20" max="100" step="1" value="88" oninput="runSim()" class="w-full accent-purple-500" />
-          </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">Next-Month Carryover</div>
+          <div class="text-2xl font-bold text-indigo-400 mt-1">{{ personal.summary.carry_over_next_month }}</div>
+          <div class="text-xs text-slate-500 mt-1">Booked for next month</div>
         </div>
-
-        <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-800">
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
-            <div class="text-[11px] uppercase text-slate-400">Projected Held</div>
-            <div id="simResultHeld" class="text-2xl font-extrabold text-emerald-400 mt-0.5">--</div>
-            <div id="simResultMeta" class="text-[11px] text-slate-400 mt-0.5">--</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
-            <div class="text-[11px] uppercase text-slate-400">Projected Booked</div>
-            <div id="simResultBooked" class="text-2xl font-bold text-amber-400 mt-0.5">--</div>
-            <div id="simResultConnects" class="text-[11px] text-slate-400 mt-0.5">--</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
-            <div class="text-[11px] uppercase text-slate-400">Daily Pace</div>
-            <div id="simDialsDay" class="text-2xl font-bold text-white mt-0.5">--</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">dials / day</div>
-          </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">My Show Rate %</div>
+          <div class="text-2xl font-bold {% if personal.summary.held_rate >= analytics.medians.held_rate %}text-emerald-400{% else %}text-purple-400{% endif %} mt-1">{{ personal.summary.held_rate }}%</div>
+          <div class="text-xs text-slate-500 mt-1">Team Median: {{ analytics.medians.held_rate }}%</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">My Connect %</div>
+          <div class="text-2xl font-bold text-sky-400 mt-1">{{ personal.summary.connect_rate }}%</div>
+          <div class="text-xs text-slate-500 mt-1">Team Median: {{ analytics.medians.connect_rate }}%</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">My Pitch Conv %</div>
+          <div class="text-2xl font-bold text-amber-400 mt-1">{{ personal.summary.conv_rate }}%</div>
+          <div class="text-xs text-slate-500 mt-1">Team Median: {{ analytics.medians.conv_rate }}%</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 uppercase">My Daily Dial Pace</div>
+          <div class="text-2xl font-bold text-white mt-1">{{ personal.summary.avg_dials_day }}</div>
+          <div class="text-xs text-slate-500 mt-1">Calls/Prosp: {{ personal.summary.calls_per_prospect }}x</div>
         </div>
       </div>
 
-      <!-- 2. Reverse Quota & Activity Calculator -->
-      <div class="bg-slate-900 border border-emerald-900/60 rounded-xl p-5 flex flex-col justify-between space-y-4">
-        <div>
-          <h2 class="text-base font-semibold text-emerald-300">Reverse Quota & Pace Calculator</h2>
-          <p class="text-xs text-slate-400">Set a target number of held meetings to see the exact daily activity required.</p>
+      <!-- Personal Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 min-w-0 overflow-hidden">
+          <h2 class="text-sm font-semibold text-slate-200 mb-1">My Daily Dials & Cumulative Held Progression</h2>
+          <p class="text-xs text-slate-400 mb-2">Daily activity volume vs. cumulative held meetings toward quota ({{ personal.quota }}).</p>
+          <div id="personalPaceChart" class="w-full h-72"></div>
         </div>
-
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="flex justify-between text-xs text-slate-300 mb-1">
-              <span>Target Meetings Held</span><span id="revValTarget" class="font-bold text-emerald-400">12</span>
-            </label>
-            <input id="revTarget" type="range" min="3" max="50" step="1" value="12" oninput="runReverseSim()" class="w-full accent-emerald-500" />
-          </div>
-          <div>
-            <label class="flex justify-between text-xs text-slate-300 mb-1">
-              <span>Expected Connect %</span><span id="revValConn" class="font-bold text-sky-400">11%</span>
-            </label>
-            <input id="revConn" type="range" min="3" max="25" step="0.5" value="11" oninput="runReverseSim()" class="w-full accent-sky-500" />
-          </div>
-          <div>
-            <label class="flex justify-between text-xs text-slate-300 mb-1">
-              <span>Expected Conv %</span><span id="revValConv" class="font-bold text-amber-400">20%</span>
-            </label>
-            <input id="revConv" type="range" min="5" max="50" step="1" value="20" oninput="runReverseSim()" class="w-full accent-amber-500" />
-          </div>
-          <div>
-            <label class="flex justify-between text-xs text-slate-300 mb-1">
-              <span>Expected Held %</span><span id="revValHeld" class="font-bold text-purple-400">85%</span>
-            </label>
-            <input id="revHeld" type="range" min="20" max="100" step="1" value="85" oninput="runReverseSim()" class="w-full accent-purple-500" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-800">
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
-            <div class="text-[11px] uppercase text-slate-400">Dials / Day Needed</div>
-            <div id="revDialsDay" class="text-2xl font-extrabold text-white mt-0.5">--</div>
-            <div id="revTotalDials" class="text-[11px] text-slate-400 mt-0.5">--</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
-            <div class="text-[11px] uppercase text-slate-400">Connects / Day</div>
-            <div id="revConnectsDay" class="text-2xl font-bold text-sky-400 mt-0.5">--</div>
-            <div id="revTotalConnects" class="text-[11px] text-slate-400 mt-0.5">--</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
-            <div class="text-[11px] uppercase text-slate-400">Bookings / Week</div>
-            <div id="revBookingsWeek" class="text-2xl font-bold text-amber-400 mt-0.5">--</div>
-            <div id="revTotalBooked" class="text-[11px] text-slate-400 mt-0.5">--</div>
-          </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 min-w-0 overflow-hidden">
+          <h2 class="text-sm font-semibold text-slate-200 mb-1">My Funnel Rates vs. Team Median Benchmark</h2>
+          <p class="text-xs text-slate-400 mb-2">Direct side-by-side comparison of your MTD conversion rates against ENT medians.</p>
+          <div id="personalBenchmarkChart" class="w-full h-72"></div>
         </div>
       </div>
 
-    </div>
-
-    <!-- Diagnostic Table -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-      <div class="px-5 py-3 border-b border-slate-800 flex justify-between items-center">
-        <h2 class="text-sm font-semibold text-slate-200">Full Funnel Breakdown & Bottleneck Diagnostics</h2>
-        <span class="text-xs text-slate-400">Sorted by Meetings Held</span>
+      <!-- Show-Rate Defense & Active Meeting Hygiene Board -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-200">Show-Rate Defense & Active Meeting Pipeline</h2>
+            <p class="text-xs text-slate-400">Toggle hygiene checkboxes as you lock in invites—unaccepted or single-threaded meetings auto-flag for follow-up.</p>
+          </div>
+          <span class="text-xs font-medium {% if personal.summary.at_risk_count > 0 %}text-rose-400{% else %}text-emerald-400{% endif %}">
+            {% if personal.summary.at_risk_count > 0 %}
+              {{ personal.summary.at_risk_count }} upcoming meeting(s) need hygiene action
+            {% else %}
+              All upcoming meetings fully defended
+            {% endif %}
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm whitespace-nowrap">
+            <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
+              <tr>
+                <th class="px-3 py-3">Meeting Date</th>
+                <th class="px-3 py-3">Account (Fleet)</th>
+                <th class="px-3 py-3">Contact & Title</th>
+                <th class="px-3 py-3 text-center">Accepted</th>
+                <th class="px-3 py-3 text-center">Multi-Thread</th>
+                <th class="px-3 py-3 text-center">24h Confirm</th>
+                <th class="px-3 py-3">Hygiene / Risk Status</th>
+                <th class="px-3 py-3">Outcome</th>
+                <th class="px-3 py-3"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              {% for m in personal.meetings %}
+              <tr class="hover:bg-slate-800/50 {% if m.risk_level == 'high' %}bg-rose-950/15{% endif %}">
+                <td class="px-3 py-2.5 font-medium text-white">
+                  {{ m.meeting_date }}
+                  {% if m.is_next_month %}
+                  <span class="ml-1.5 text-[10px] uppercase px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">Carryover</span>
+                  {% endif %}
+                </td>
+                <td class="px-3 py-2.5 font-medium text-slate-200">
+                  {{ m.account }}
+                  {% if m.fleet_size %}<span class="text-xs text-slate-400">({{ m.fleet_size }})</span>{% endif %}
+                </td>
+                <td class="px-3 py-2.5 text-slate-300">
+                  {{ m.contact }} {% if m.title %}<span class="text-xs text-slate-400">• {{ m.title }}</span>{% endif %}
+                </td>
+                <td class="px-3 py-2.5 text-center">
+                  <input type="checkbox" {% if m.invite_accepted %}checked{% endif %}
+                    onchange="patchMeeting('{{ m.id }}', { invite_accepted: this.checked })"
+                    class="h-4 w-4 accent-emerald-500 rounded cursor-pointer" />
+                </td>
+                <td class="px-3 py-2.5 text-center">
+                  <input type="checkbox" {% if m.multi_threaded %}checked{% endif %}
+                    onchange="patchMeeting('{{ m.id }}', { multi_threaded: this.checked })"
+                    class="h-4 w-4 accent-indigo-500 rounded cursor-pointer" />
+                </td>
+                <td class="px-3 py-2.5 text-center">
+                  <input type="checkbox" {% if m.confirmed_24h %}checked{% endif %}
+                    onchange="patchMeeting('{{ m.id }}', { confirmed_24h: this.checked })"
+                    class="h-4 w-4 accent-sky-500 rounded cursor-pointer" />
+                </td>
+                <td class="px-3 py-2.5">
+                  {% if not m.is_upcoming %}
+                    <span class="text-xs text-slate-500">Closed</span>
+                  {% elif m.risk_reasons|length == 0 %}
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-950/90 text-emerald-300 border border-emerald-700/80">
+                      Locked In
+                    </span>
+                  {% else %}
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {% if m.risk_level == 'high' %}bg-rose-950/90 text-rose-300 border border-rose-700/80{% else %}bg-amber-950/90 text-amber-300 border border-amber-700/80{% endif %}">
+                      {{ m.risk_reasons | join(' • ') }}
+                    </span>
+                  {% endif %}
+                </td>
+                <td class="px-3 py-2.5">
+                  <select onchange="patchMeeting('{{ m.id }}', { status: this.value })"
+                    class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-medium
+                    {% if m.status == 'Held' %}text-emerald-400{% elif m.status == 'No-Show' %}text-rose-400{% else %}text-slate-200{% endif %}">
+                    {% for st in ['Scheduled', 'Confirmed 24h', 'Held', 'Rescheduled', 'No-Show'] %}
+                    <option value="{{ st }}" {% if m.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td class="px-3 py-2.5 text-right">
+                  <button type="button" onclick="removeMeeting('{{ m.id }}')" class="text-xs text-slate-500 hover:text-rose-400">&times;</button>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm whitespace-nowrap">
-          <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
-            <tr>
-              <th class="px-3 py-3">Rep</th>
-              <th class="px-3 py-3">Held (Quota %)</th>
-              <th class="px-3 py-3">Booked</th>
-              <th class="px-3 py-3">Calls</th>
-              <th class="px-3 py-3">Calls / Prosp</th>
-              <th class="px-3 py-3">Connect %</th>
-              <th class="px-3 py-3">Conv %</th>
-              <th class="px-3 py-3">Held %</th>
-              <th class="px-3 py-3">Held / 100 Dials</th>
-              <th class="px-3 py-3">Primary Diagnostic</th>
-              <th class="px-3 py-3">+Held at Median</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-800">
-            {% for r in analytics.reps %}
-            <tr class="hover:bg-slate-800/50">
-              <td class="px-3 py-2.5 font-medium text-white">{{ r.name }}</td>
-              <td class="px-3 py-2.5 font-bold {% if r.held >= analytics.snapshot.quota %}text-emerald-400{% else %}text-rose-400{% endif %}">
-                {{ r.held }} <span class="text-xs font-normal text-slate-400">({{ r.attainment }}%)</span>
-              </td>
-              <td class="px-3 py-2.5">{{ r.booked }}</td>
-              <td class="px-3 py-2.5">{{ r.calls }}</td>
-              <td class="px-3 py-2.5 font-medium {% if r.calls_per_prospect >= 4.0 %}text-indigo-300{% else %}text-slate-300{% endif %}">
-                {% if r.calls_per_prospect > 0 %}{{ r.calls_per_prospect }}x{% else %}--{% endif %}
-              </td>
-              <td class="px-3 py-2.5 text-sky-400">{{ r.connect_rate }}%</td>
-              <td class="px-3 py-2.5 text-amber-400">{{ r.conv_rate }}%</td>
-              <td class="px-3 py-2.5 text-purple-400">{{ r.held_rate }}%</td>
-              <td class="px-3 py-2.5 font-semibold text-indigo-300">{{ r.p100_held }}</td>
-              <td class="px-3 py-2.5">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {% if 'Balanced' in r.diagnosis %}bg-emerald-950/90 text-emerald-300 border border-emerald-700/80{% else %}bg-amber-950/90 text-amber-300 border border-amber-700/80{% endif %}">
-                  {{ r.diagnosis }}
-                </span>
-              </td>
-              <td class="px-3 py-2.5 font-semibold {% if r.missed_held >= 3.0 %}text-rose-400{% elif r.missed_held > 0 %}text-amber-300{% else %}text-slate-500{% endif %}">
-                {% if r.missed_held > 0 %}+{{ r.missed_held }}{% else %}--{% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+
+      <!-- Daily Execution Log Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-800 flex justify-between items-center">
+          <h2 class="text-sm font-semibold text-slate-200">Daily Activity & Funnel Log</h2>
+          <span class="text-xs text-slate-400">{{ personal.summary.active_days }} active calling days logged MTD</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm whitespace-nowrap">
+            <thead class="bg-slate-950 text-slate-400 text-xs uppercase">
+              <tr>
+                <th class="px-3 py-3">Date</th>
+                <th class="px-3 py-3">Dials</th>
+                <th class="px-3 py-3">Connects</th>
+                <th class="px-3 py-3">Connect %</th>
+                <th class="px-3 py-3">Booked</th>
+                <th class="px-3 py-3">Conv %</th>
+                <th class="px-3 py-3">Held</th>
+                <th class="px-3 py-3">No-Shows</th>
+                <th class="px-3 py-3">Notes / Key Takeaways</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              {% for l in personal.daily_series | reverse %}
+              <tr class="hover:bg-slate-800/50">
+                <td class="px-3 py-2.5 font-medium text-white">{{ l.date }}</td>
+                <td class="px-3 py-2.5">{{ l.dials }}</td>
+                <td class="px-3 py-2.5 text-sky-400">{{ l.connects }}</td>
+                <td class="px-3 py-2.5 text-sky-300">{{ l.connect_rate }}%</td>
+                <td class="px-3 py-2.5 text-amber-400">{{ l.booked }}</td>
+                <td class="px-3 py-2.5 text-amber-300">{{ l.conv_rate }}%</td>
+                <td class="px-3 py-2.5 font-bold text-emerald-400">{{ l.held }}</td>
+                <td class="px-3 py-2.5 {% if l.no_shows > 0 %}text-rose-400{% else %}text-slate-500{% endif %}">{{ l.no_shows }}</td>
+                <td class="px-3 py-2.5 text-xs text-slate-400 max-w-md truncate">{{ l.notes or '--' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
   </div>
 
-  <!-- Paste Ingest Modal -->
+  <!-- Modal 1: Paste Team Snapshot -->
   <div id="ingestModal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
     <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-2xl w-full p-6 space-y-4">
       <div class="flex justify-between items-center">
         <h3 class="text-lg font-bold text-white">Paste Leaderboard Snapshot</h3>
-        <button onclick="toggleModal(false)" class="text-slate-400 hover:text-white">&times;</button>
+        <button type="button" onclick="toggleModal('ingestModal', false)" class="text-slate-400 hover:text-white">&times;</button>
       </div>
       <div class="grid grid-cols-3 gap-3">
         <div>
@@ -301,18 +518,159 @@
       </div>
       <div id="ingestError" class="hidden text-xs text-rose-400"></div>
       <div class="flex justify-end gap-3">
-        <button onclick="toggleModal(false)" class="px-4 py-2 text-sm text-slate-400 hover:text-white">Cancel</button>
-        <button onclick="submitIngest()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg">Save & Visualize</button>
+        <button type="button" onclick="toggleModal('ingestModal', false)" class="px-4 py-2 text-sm text-slate-400 hover:text-white">Cancel</button>
+        <button type="button" onclick="submitIngest()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg">Save & Visualize</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Log Daily Personal Activity -->
+  <div id="logModal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-white">Log Daily Execution</h3>
+        <button type="button" onclick="toggleModal('logModal', false)" class="text-slate-400 hover:text-white">&times;</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Date</label>
+          <input id="logDate" type="date" value="{{ analytics.calendar.today_iso }}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Outbound Dials</label>
+          <input id="logDials" type="number" value="45" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Right-Person Connects</label>
+          <input id="logConnects" type="number" value="5" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Prospects Added</label>
+          <input id="logProspects" type="number" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Meetings Booked</label>
+          <input id="logBooked" type="number" value="1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Held</label>
+            <input id="logHeld" type="number" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">No-Shows</label>
+            <input id="logNoShows" type="number" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Notes / Talk-Track Observations</label>
+        <input id="logNotes" type="text" placeholder="e.g. 7:30 AM ET fleet dispatch block hit 3 connects..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+      </div>
+      <div class="flex justify-end gap-3">
+        <button type="button" onclick="toggleModal('logModal', false)" class="px-4 py-2 text-sm text-slate-400 hover:text-white">Cancel</button>
+        <button type="button" onclick="submitDailyLog()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg">Save Day</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Add Booked Meeting -->
+  <div id="meetingModal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-white">Add Booked Meeting</h3>
+        <button type="button" onclick="toggleModal('meetingModal', false)" class="text-slate-400 hover:text-white">&times;</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Account Name</label>
+          <input id="mtgAccount" type="text" placeholder="e.g. Apex Freight Lines" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Fleet Size / Segment</label>
+          <input id="mtgFleet" type="text" placeholder="e.g. 180 power units" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Primary Contact</label>
+          <input id="mtgContact" type="text" placeholder="e.g. Mike Reynolds" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Title</label>
+          <input id="mtgTitle" type="text" placeholder="e.g. Director of Safety" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Meeting Date</label>
+          <input id="mtgDate" type="date" value="{{ analytics.calendar.today_iso }}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Status</label>
+          <select id="mtgStatus" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="Scheduled">Scheduled</option>
+            <option value="Confirmed 24h">Confirmed 24h</option>
+            <option value="Held">Held</option>
+            <option value="Rescheduled">Rescheduled</option>
+            <option value="No-Show">No-Show</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex items-center gap-5 pt-1 text-xs text-slate-300">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="mtgAccepted" type="checkbox" class="h-4 w-4 accent-emerald-500" /> Invite Accepted
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="mtgMulti" type="checkbox" class="h-4 w-4 accent-indigo-500" /> Multi-Threaded (2+)
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="mtgConfirm" type="checkbox" class="h-4 w-4 accent-sky-500" /> 24h Confirmed
+        </label>
+      </div>
+      <div class="flex justify-end gap-3">
+        <button type="button" onclick="toggleModal('meetingModal', false)" class="px-4 py-2 text-sm text-slate-400 hover:text-white">Cancel</button>
+        <button type="button" onclick="submitMeeting()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-4 py-2 rounded-lg">Save Meeting</button>
       </div>
     </div>
   </div>
 
   <script>
-    const DATA = {{ analytics | tojson }};
+    const DATA = {{ analytics | tojson | safe }};
+    const PERSONAL = {{ personal | tojson | safe }};
     const ACTIVE_ID = "{{ active_id }}";
+    let currentView = "{{ active_view }}";
+    let personalChartsRendered = false;
 
-    // Auto-scale simulator maximums to fit monthly, quarterly, or annual snapshots
+    function switchView(view) {
+      currentView = view;
+      const isTeam = view === 'team';
+
+      document.getElementById('teamView').classList.toggle('hidden', !isTeam);
+      document.getElementById('personalView').classList.toggle('hidden', isTeam);
+      document.getElementById('teamControls').classList.toggle('hidden', !isTeam);
+      document.getElementById('personalControls').classList.toggle('hidden', isTeam);
+
+      const activeBtn = 'bg-indigo-600 text-white shadow';
+      const inactiveBtn = 'text-slate-400 hover:text-white';
+      document.getElementById('tabTeamBtn').className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${isTeam ? activeBtn : inactiveBtn}`;
+      document.getElementById('tabPersonalBtn').className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${!isTeam ? activeBtn : inactiveBtn}`;
+
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('view', view);
+        window.history.replaceState({}, '', url);
+      } catch (e) {}
+
+      if (isTeam) {
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+      } else {
+        if (!personalChartsRendered) {
+          renderPersonalCharts();
+          personalChartsRendered = true;
+        }
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+      }
+    }
+
     function initSliderBounds() {
+      if (!DATA || !DATA.reps || !DATA.reps.length) return;
       const peakCalls = Math.max(...DATA.reps.map(r => r.calls), 1500);
       const peakHeld = Math.max(...DATA.reps.map(r => r.held), 20);
       document.getElementById('simCalls').max = Math.ceil((peakCalls * 1.4) / 100) * 100;
@@ -368,71 +726,143 @@
         : 'Midday / After-Hours Window — Pre-call research, multi-thread invites, or queue tomorrow morning’s East Coast Fleet block.';
     }
 
-    function renderCharts() {
-      const reps = DATA.reps;
+    function renderTeamCharts() {
+      if (typeof Plotly === 'undefined' || !DATA || !DATA.reps || !DATA.reps.length) return;
+      try {
+        const reps = DATA.reps;
+        const maxCalls = Math.max(...reps.map(r => r.calls)) * 1.1;
+        const minCalls = Math.min(...reps.map(r => r.calls)) * 0.85;
+        const maxHeld = Math.max(...reps.map(r => r.held)) * 1.15;
+        const minHeld = Math.max(0, Math.min(...reps.map(r => r.held)) * 0.8);
 
-      const maxCalls = Math.max(...reps.map(r => r.calls)) * 1.1;
-      const minCalls = Math.min(...reps.map(r => r.calls)) * 0.85;
-      const maxHeld = Math.max(...reps.map(r => r.held)) * 1.15;
-      const minHeld = Math.max(0, Math.min(...reps.map(r => r.held)) * 0.8);
+        Plotly.newPlot('quadrantChart', [{
+          x: reps.map(r => r.calls),
+          y: reps.map(r => r.held),
+          text: reps.map(r => `${r.name.split(' ')[0]} (${r.held} held)`),
+          mode: 'markers+text',
+          textposition: 'top center',
+          textfont: { color: '#e2e8f0', size: 10 },
+          marker: {
+            size: reps.map(r => Math.max(12, r.held_rate * 0.3)),
+            color: reps.map(r => r.held >= DATA.snapshot.quota ? '#34d399' : '#fb7185'),
+            opacity: 0.85,
+            line: { color: '#0f172a', width: 1.5 }
+          }
+        }], {
+          paper_bgcolor: 'transparent',
+          plot_bgcolor: 'transparent',
+          autosize: true,
+          margin: { t: 15, r: 15, b: 38, l: 40 },
+          xaxis: { title: 'Outbound Calls', color: '#94a3b8', gridcolor: '#1e293b', range: [minCalls, maxCalls] },
+          yaxis: { title: 'Meetings Held', color: '#94a3b8', gridcolor: '#1e293b', range: [minHeld, maxHeld] },
+          shapes: [
+            { type: 'line', x0: DATA.medians.calls, x1: DATA.medians.calls, y0: minHeld, y1: maxHeld, line: { color: '#475569', dash: 'dash', width: 1 } },
+            { type: 'line', x0: minCalls, x1: maxCalls, y0: DATA.medians.held, y1: DATA.medians.held, line: { color: '#475569', dash: 'dash', width: 1 } }
+          ]
+        }, { displayModeBar: false, responsive: true });
 
-      Plotly.newPlot('quadrantChart', [{
-        x: reps.map(r => r.calls),
-        y: reps.map(r => r.held),
-        text: reps.map(r => `${r.name.split(' ')[0]} (${r.held} held)`),
-        mode: 'markers+text',
-        textposition: 'top center',
-        textfont: { color: '#e2e8f0', size: 10 },
-        marker: {
-          size: reps.map(r => Math.max(12, r.held_rate * 0.3)),
-          color: reps.map(r => r.held >= DATA.snapshot.quota ? '#34d399' : '#fb7185'),
-          opacity: 0.85,
-          line: { color: '#0f172a', width: 1.5 }
-        }
-      }], {
-        paper_bgcolor: 'transparent',
-        plot_bgcolor: 'transparent',
-        margin: { t: 15, r: 15, b: 38, l: 40 },
-        xaxis: { title: 'Outbound Calls', color: '#94a3b8', gridcolor: '#1e293b', range: [minCalls, maxCalls] },
-        yaxis: { title: 'Meetings Held', color: '#94a3b8', gridcolor: '#1e293b', range: [minHeld, maxHeld] },
-        shapes: [
-          { type: 'line', x0: DATA.medians.calls, x1: DATA.medians.calls, y0: minHeld, y1: maxHeld, line: { color: '#475569', dash: 'dash', width: 1 } },
-          { type: 'line', x0: minCalls, x1: maxCalls, y0: DATA.medians.held, y1: DATA.medians.held, line: { color: '#475569', dash: 'dash', width: 1 } }
-        ]
-      }, { displayModeBar: false, responsive: true });
+        const names = reps.map(r => r.name.split(' ')[0]);
+        Plotly.newPlot('rateChart', [
+          { name: 'Connect %', x: names, y: reps.map(r => r.connect_rate), type: 'bar', marker: { color: '#38bdf8' } },
+          { name: 'Conv %', x: names, y: reps.map(r => r.conv_rate), type: 'bar', marker: { color: '#fbbf24' } },
+          { name: 'Held %', x: names, y: reps.map(r => r.held_rate), type: 'bar', marker: { color: '#c084fc' } }
+        ], {
+          barmode: 'group',
+          paper_bgcolor: 'transparent',
+          plot_bgcolor: 'transparent',
+          autosize: true,
+          margin: { t: 25, r: 10, b: 38, l: 35 },
+          xaxis: { color: '#94a3b8' },
+          yaxis: { title: '%', color: '#94a3b8', gridcolor: '#1e293b' },
+          legend: { orientation: 'h', y: 1.15, font: { color: '#cbd5e1', size: 10 } }
+        }, { displayModeBar: false, responsive: true });
 
-      const names = reps.map(r => r.name.split(' ')[0]);
-      Plotly.newPlot('rateChart', [
-        { name: 'Connect %', x: names, y: reps.map(r => r.connect_rate), type: 'bar', marker: { color: '#38bdf8' } },
-        { name: 'Conv %', x: names, y: reps.map(r => r.conv_rate), type: 'bar', marker: { color: '#fbbf24' } },
-        { name: 'Held %', x: names, y: reps.map(r => r.held_rate), type: 'bar', marker: { color: '#c084fc' } }
-      ], {
-        barmode: 'group',
-        paper_bgcolor: 'transparent',
-        plot_bgcolor: 'transparent',
-        margin: { t: 25, r: 10, b: 38, l: 35 },
-        xaxis: { color: '#94a3b8' },
-        yaxis: { title: '%', color: '#94a3b8', gridcolor: '#1e293b' },
-        legend: { orientation: 'h', y: 1.15, font: { color: '#cbd5e1', size: 10 } }
-      }, { displayModeBar: false, responsive: true });
+        const sortedByYield = [...reps].sort((a, b) => b.p100_held - a.p100_held);
+        Plotly.newPlot('yieldChart', [{
+          x: sortedByYield.map(r => r.name.split(' ')[0]),
+          y: sortedByYield.map(r => r.p100_held),
+          text: sortedByYield.map(r => r.p100_held),
+          textposition: 'auto',
+          type: 'bar',
+          marker: { color: sortedByYield.map(r => r.p100_held >= 1.5 ? '#818cf8' : '#475569') }
+        }], {
+          paper_bgcolor: 'transparent',
+          plot_bgcolor: 'transparent',
+          autosize: true,
+          margin: { t: 15, r: 10, b: 38, l: 38 },
+          xaxis: { color: '#94a3b8' },
+          yaxis: { title: 'Held / 100 Dials', color: '#94a3b8', gridcolor: '#1e293b' }
+        }, { displayModeBar: false, responsive: true });
 
-      const sortedByYield = [...reps].sort((a, b) => b.p100_held - a.p100_held);
-      Plotly.newPlot('yieldChart', [{
-        x: sortedByYield.map(r => r.name.split(' ')[0]),
-        y: sortedByYield.map(r => r.p100_held),
-        text: sortedByYield.map(r => r.p100_held),
-        textposition: 'auto',
-        type: 'bar',
-        marker: {
-          color: sortedByYield.map(r => r.p100_held >= 1.5 ? '#818cf8' : '#475569')
-        }
-      }], {
-        paper_bgcolor: 'transparent',
-        plot_bgcolor: 'transparent',
-        margin: { t: 15, r: 10, b: 38, l: 38 },
-        xaxis: { color: '#94a3b8' },
-        yaxis: { title: 'Held / 100 Dials', color: '#94a3b8', gridcolor: '#1e293b' }
-      }, { displayModeBar: false, responsive: true });
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+      } catch (err) {
+        console.error('Team chart render error:', err);
+      }
+    }
+
+    function renderPersonalCharts() {
+      if (typeof Plotly === 'undefined' || !PERSONAL) return;
+      try {
+        const series = PERSONAL.daily_series || [];
+        Plotly.newPlot('personalPaceChart', [
+          {
+            name: 'Daily Dials',
+            x: series.map(d => d.date.slice(5)),
+            y: series.map(d => d.dials),
+            type: 'bar',
+            marker: { color: '#334155' },
+            yaxis: 'y'
+          },
+          {
+            name: 'Cumulative Held',
+            x: series.map(d => d.date.slice(5)),
+            y: series.map(d => d.cum_held),
+            type: 'scatter',
+            mode: 'lines+markers',
+            line: { color: '#34d399', width: 3 },
+            marker: { size: 7 },
+            yaxis: 'y2'
+          }
+        ], {
+          paper_bgcolor: 'transparent',
+          plot_bgcolor: 'transparent',
+          autosize: true,
+          margin: { t: 25, r: 45, b: 38, l: 40 },
+          xaxis: { color: '#94a3b8' },
+          yaxis: { title: 'Dials', color: '#94a3b8', gridcolor: '#1e293b' },
+          yaxis2: { title: 'Cum. Held', overlaying: 'y', side: 'right', color: '#34d399', rangemode: 'tozero' },
+          legend: { orientation: 'h', y: 1.15, font: { color: '#cbd5e1', size: 11 } }
+        }, { displayModeBar: false, responsive: true });
+
+        const stages = ['Connect %', 'Pitch Conv %', 'Show Rate %'];
+        Plotly.newPlot('personalBenchmarkChart', [
+          {
+            name: 'My MTD',
+            x: stages,
+            y: [PERSONAL.summary.connect_rate, PERSONAL.summary.conv_rate, PERSONAL.summary.held_rate],
+            type: 'bar',
+            marker: { color: '#818cf8' }
+          },
+          {
+            name: 'ENT Team Median',
+            x: stages,
+            y: [DATA.medians.connect_rate, DATA.medians.conv_rate, DATA.medians.held_rate],
+            type: 'bar',
+            marker: { color: '#475569' }
+          }
+        ], {
+          barmode: 'group',
+          paper_bgcolor: 'transparent',
+          plot_bgcolor: 'transparent',
+          autosize: true,
+          margin: { t: 25, r: 15, b: 38, l: 40 },
+          xaxis: { color: '#94a3b8' },
+          yaxis: { title: '%', color: '#94a3b8', gridcolor: '#1e293b' },
+          legend: { orientation: 'h', y: 1.15, font: { color: '#cbd5e1', size: 11 } }
+        }, { displayModeBar: false, responsive: true });
+      } catch (err) {
+        console.error('Personal chart render error:', err);
+      }
     }
 
     function runSim() {
@@ -490,8 +920,8 @@
       document.getElementById('revTotalBooked').innerText = `${reqBooked.toFixed(1)} total booked`;
     }
 
-    function toggleModal(show) {
-      document.getElementById('ingestModal').classList.toggle('hidden', !show);
+    function toggleModal(id, show) {
+      document.getElementById(id).classList.toggle('hidden', !show);
     }
 
     async function submitIngest() {
@@ -515,7 +945,7 @@
         errEl.classList.remove('hidden');
         return;
       }
-      window.location.href = '/?snapshot_id=' + data.id;
+      window.location.href = '/?view=team&snapshot_id=' + data.id;
     }
 
     async function deleteActiveSnapshot() {
@@ -526,13 +956,68 @@
         alert(data.detail || 'Could not delete snapshot.');
         return;
       }
-      window.location.href = '/';
+      window.location.href = '/?view=team';
     }
 
+    async function submitDailyLog() {
+      const payload = {
+        date: document.getElementById('logDate').value,
+        dials: parseInt(document.getElementById('logDials').value, 10) || 0,
+        connects: parseInt(document.getElementById('logConnects').value, 10) || 0,
+        prospects: parseInt(document.getElementById('logProspects').value, 10) || 0,
+        booked: parseInt(document.getElementById('logBooked').value, 10) || 0,
+        held: parseInt(document.getElementById('logHeld').value, 10) || 0,
+        no_shows: parseInt(document.getElementById('logNoShows').value, 10) || 0,
+        notes: document.getElementById('logNotes').value
+      };
+      await fetch('/api/personal/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      window.location.href = '/?view=personal&snapshot_id=' + ACTIVE_ID;
+    }
+
+    async function submitMeeting() {
+      const payload = {
+        account: document.getElementById('mtgAccount').value || 'Unnamed Account',
+        fleet_size: document.getElementById('mtgFleet').value,
+        contact: document.getElementById('mtgContact').value || 'Unknown Contact',
+        title: document.getElementById('mtgTitle').value,
+        meeting_date: document.getElementById('mtgDate').value,
+        status: document.getElementById('mtgStatus').value,
+        invite_accepted: document.getElementById('mtgAccepted').checked,
+        multi_threaded: document.getElementById('mtgMulti').checked,
+        confirmed_24h: document.getElementById('mtgConfirm').checked
+      };
+      await fetch('/api/personal/meetings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      window.location.href = '/?view=personal&snapshot_id=' + ACTIVE_ID;
+    }
+
+    async function patchMeeting(id, patch) {
+      await fetch('/api/personal/meetings/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      window.location.href = '/?view=personal&snapshot_id=' + ACTIVE_ID;
+    }
+
+    async function removeMeeting(id) {
+      if (!confirm('Remove this meeting?')) return;
+      await fetch('/api/personal/meetings/' + id, { method: 'DELETE' });
+      window.location.href = '/?view=personal&snapshot_id=' + ACTIVE_ID;
+    }
+
+    switchView(currentView);
     initSliderBounds();
     updateDialerClocks();
     setInterval(updateDialerClocks, 30000);
-    renderCharts();
+    renderTeamCharts();
     runSim();
     runReverseSim();
   </script>
