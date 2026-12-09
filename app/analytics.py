@@ -1,7 +1,9 @@
+import calendar
+import datetime
 import json
 import statistics
 from pathlib import Path
-from typing import Any
+from typing import Any, Dict, List
 
 DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "snapshots.json"
 
@@ -23,7 +25,7 @@ SEED_SNAPSHOTS = [
 ]
 
 
-def load_snapshots() -> list[dict[str, Any]]:
+def load_snapshots() -> List[Dict[str, Any]]:
     DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
     if not DATA_FILE.exists():
         save_snapshots(SEED_SNAPSHOTS)
@@ -31,20 +33,39 @@ def load_snapshots() -> list[dict[str, Any]]:
     return json.loads(DATA_FILE.read_text(encoding="utf-8"))
 
 
-def save_snapshots(snapshots: list[dict[str, Any]]) -> None:
+def save_snapshots(snapshots: List[Dict[str, Any]]) -> None:
     DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
     DATA_FILE.write_text(json.dumps(snapshots, indent=2), encoding="utf-8")
 
 
-def compute_dashboard_analytics(snapshot: dict[str, Any]) -> dict[str, Any]:
+def _business_day_stats() -> Dict[str, Any]:
+    today = datetime.date.today()
+    _, last_day = calendar.monthrange(today.year, today.month)
+    total_bdays = 0
+    remaining_bdays = 0
+    for day in range(1, last_day + 1):
+        d = datetime.date(today.year, today.month, day)
+        if d.weekday() < 5:
+            total_bdays += 1
+            if d >= today:
+                remaining_bdays += 1
+    return {
+        "month_name": today.strftime("%B %Y"),
+        "total_bdays": total_bdays,
+        "remaining_bdays": max(1, remaining_bdays),
+        "elapsed_bdays": max(0, total_bdays - remaining_bdays),
+    }
+
+
+def compute_dashboard_analytics(snapshot: Dict[str, Any]) -> Dict[str, Any]:
     reps = snapshot["reps"]
     quota = snapshot.get("quota", 10)
 
     calls_list = [r["calls"] for r in reps]
     held_list = [r["held"] for r in reps]
-    conn_list = [r["connect_rate"] for r in reps]
-    conv_list = [r["conv_rate"] for r in reps]
-    show_list = [r["held_rate"] for r in reps]
+    conn_list = [r["connect_rate"] for r in reps if r["connect_rate"] > 0] or [0.0]
+    conv_list = [r["conv_rate"] for r in reps if r["conv_rate"] > 0] or [0.0]
+    show_list = [r["held_rate"] for r in reps if r["held_rate"] > 0] or [0.0]
 
     medians = {
         "calls": round(statistics.median(calls_list), 1),
@@ -61,61 +82,81 @@ def compute_dashboard_analytics(snapshot: dict[str, Any]) -> dict[str, Any]:
         "connect_rate": round(statistics.mean(conn_list), 1),
         "conv_rate": round(statistics.mean(conv_list), 1),
         "held_rate": round(statistics.mean(show_list), 1),
-        "prospects": round(statistics.mean([r["prospects"] for r in reps]), 1),
+        "prospects": round(statistics.mean([r["prospects"] for r in reps if r["prospects"] > 0] or [0]), 1),
     }
 
     enriched_reps = []
     for r in reps:
         est_connects = round(r["calls"] * (r["connect_rate"] / 100.0), 1)
         dials_per_held = round(r["calls"] / r["held"], 1) if r["held"] > 0 else 0.0
+        calls_per_prospect = round(r["calls"] / r["prospects"], 1) if r["prospects"] > 0 else 0.0
         attainment = round((r["held"] / quota) * 100.0, 1) if quota > 0 else 0.0
 
-        # Identify primary leak vs team median
+        # Per 100 dials normalized funnel
+        p100_connects = round(r["connect_rate"], 1)
+        p100_booked = round(p100_connects * (r["conv_rate"] / 100.0), 2)
+        p100_held = round((r["held"] / r["calls"]) * 100.0, 2) if r["calls"] > 0 else 0.0
+
         deltas = {
-            "Connect Rate (Data/Timing)": r["connect_rate"] - medians["connect_rate"],
-            "Conversion Rate (Pitch)": r["conv_rate"] - medians["conv_rate"],
-            "Held Rate (Show Defense)": r["held_rate"] - medians["held_rate"],
+            "Connect": r["connect_rate"] - medians["connect_rate"],
+            "Conv": r["conv_rate"] - medians["conv_rate"],
+            "Held": r["held_rate"] - medians["held_rate"],
         }
         worst_stage = min(deltas, key=deltas.get)
-        if deltas[worst_stage] >= -1.0 and r["held"] >= quota:
-            diagnosis = "Balanced / Quota Hit"
-        else:
-            diagnosis = f"Leak: {worst_stage}"
 
-        # Per 100 dials normalized funnel
-        per_100_connects = round(r["connect_rate"], 1)
-        per_100_booked = round(per_100_connects * (r["conv_rate"] / 100.0), 2)
-        per_100_held = round(per_100_booked * (r["held_rate"] / 100.0), 2)
+        c_rate = max(r["connect_rate"], medians["connect_rate"]) if worst_stage == "Connect" else r["connect_rate"]
+        v_rate = max(r["conv_rate"], medians["conv_rate"]) if worst_stage == "Conv" else r["conv_rate"]
+        h_rate = max(r["held_rate"], medians["held_rate"]) if worst_stage == "Held" else r["held_rate"]
+
+        if worst_stage == "Held" and r["booked"] > 0:
+            counterfactual_held = r["booked"] * (h_rate / 100.0)
+        else:
+            counterfactual_held = r["calls"] * (c_rate / 100.0) * (v_rate / 100.0) * (h_rate / 100.0)
+
+        missed_held = max(0.0, round(counterfactual_held - r["held"], 1))
+
+        stage_labels = {
+            "Connect": "Connect Leak (Data/Timing)",
+            "Conv": "Pitch Leak (Conv %)",
+            "Held": "Show Leak (Held %)",
+        }
+
+        if (deltas[worst_stage] >= -1.0 or missed_held == 0.0) and r["held"] >= quota:
+            diagnosis = "Balanced / Quota Hit"
+            missed_held = 0.0
+        else:
+            diagnosis = stage_labels[worst_stage]
 
         enriched_reps.append({
             **r,
             "est_connects": est_connects,
             "dials_per_held": dials_per_held,
+            "calls_per_prospect": calls_per_prospect,
             "attainment": attainment,
             "diagnosis": diagnosis,
-            "per_100": {
-                "dials": 100,
-                "connects": per_100_connects,
-                "booked": per_100_booked,
-                "held": per_100_held,
-            },
+            "missed_held": missed_held,
+            "worst_stage": worst_stage,
+            "p100_connects": p100_connects,
+            "p100_booked": p100_booked,
+            "p100_held": p100_held,
         })
 
     return {
         "snapshot": snapshot,
         "medians": medians,
         "averages": averages,
+        "calendar": _business_day_stats(),
         "reps": enriched_reps,
     }
 
 
 def simulate_rep(
-    snapshot: dict[str, Any],
+    snapshot: Dict[str, Any],
     monthly_calls: int,
     connect_rate: float,
     conv_rate: float,
     held_rate: float,
-) -> dict[str, Any]:
+) -> Dict[str, Any]:
     quota = snapshot.get("quota", 10)
     est_connects = monthly_calls * (connect_rate / 100.0)
     est_booked = est_connects * (conv_rate / 100.0)
