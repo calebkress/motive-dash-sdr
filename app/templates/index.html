@@ -80,23 +80,17 @@
 
     <!-- Ramp Simulator -->
     <div class="bg-slate-900 border border-indigo-900/60 rounded-xl p-5">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4">
-        <div>
-          <h2 class="text-base font-semibold text-indigo-300">My Ramp & Quota Pacing Simulator</h2>
-          <p class="text-xs text-slate-400">Model your monthly output against this exact leaderboard.</p>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="applyPreset(850, 12, 25, 90)" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">75% Mongo Motor + Sniper</button>
-          <button onclick="applyPreset(650, 13, 27, 92)" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">Ayo Data + Elle Pitch</button>
-        </div>
+      <div class="mb-4">
+        <h2 class="text-base font-semibold text-indigo-300">My Ramp & Quota Pacing Simulator</h2>
+        <p class="text-xs text-slate-400">Model your output against this exact leaderboard.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-5 gap-6 items-center">
         <div>
           <label class="flex justify-between text-xs text-slate-300 mb-1">
-            <span>Monthly Calls</span><span id="valCalls" class="font-bold text-white">750</span>
+            <span>Outbound Calls</span><span id="valCalls" class="font-bold text-white">750</span>
           </label>
-          <input id="simCalls" type="range" min="200" max="1400" step="10" value="750" oninput="runSim()" class="w-full accent-indigo-500" />
+          <input id="simCalls" type="range" min="200" max="2200" step="10" value="750" oninput="runSim()" class="w-full accent-indigo-500" />
         </div>
         <div>
           <label class="flex justify-between text-xs text-slate-300 mb-1">
@@ -117,7 +111,7 @@
           <input id="simHeld" type="range" min="20" max="100" step="1" value="88" oninput="runSim()" class="w-full accent-purple-500" />
         </div>
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-center">
-          <div class="text-xs text-slate-400">Projected Held / Month</div>
+          <div class="text-xs text-slate-400">Projected Held</div>
           <div id="simResultHeld" class="text-3xl font-extrabold text-emerald-400 mt-0.5">--</div>
           <div id="simResultMeta" class="text-xs text-slate-400 mt-1">--</div>
         </div>
@@ -187,7 +181,7 @@
           <input id="snapLabel" type="text" placeholder="e.g. Dec MTD Week 2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Monthly Held Quota</label>
+          <label class="block text-xs text-slate-400 mb-1">Held Quota</label>
           <input id="snapQuota" type="number" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
         </div>
       </div>
@@ -214,6 +208,11 @@
     function renderCharts() {
       const reps = DATA.reps;
 
+      const maxCalls = Math.max(...reps.map(r => r.calls)) * 1.1;
+      const minCalls = Math.min(...reps.map(r => r.calls)) * 0.85;
+      const maxHeld = Math.max(...reps.map(r => r.held)) * 1.15;
+      const minHeld = Math.max(0, Math.min(...reps.map(r => r.held)) * 0.8);
+
       // 1. Quadrant Scatter
       Plotly.newPlot('quadrantChart', [{
         x: reps.map(r => r.calls),
@@ -232,11 +231,11 @@
         paper_bgcolor: 'transparent',
         plot_bgcolor: 'transparent',
         margin: { t: 20, r: 20, b: 40, l: 45 },
-        xaxis: { title: 'Outbound Calls', color: '#94a3b8', gridcolor: '#1e293b', range: [450, 860] },
-        yaxis: { title: 'Meetings Held', color: '#94a3b8', gridcolor: '#1e293b', range: [6, 16] },
+        xaxis: { title: 'Outbound Calls', color: '#94a3b8', gridcolor: '#1e293b', range: [minCalls, maxCalls] },
+        yaxis: { title: 'Meetings Held', color: '#94a3b8', gridcolor: '#1e293b', range: [minHeld, maxHeld] },
         shapes: [
-          { type: 'line', x0: DATA.medians.calls, x1: DATA.medians.calls, y0: 6, y1: 16, line: { color: '#475569', dash: 'dash', width: 1 } },
-          { type: 'line', x0: 450, x1: 860, y0: DATA.medians.held, y1: DATA.medians.held, line: { color: '#475569', dash: 'dash', width: 1 } }
+          { type: 'line', x0: DATA.medians.calls, x1: DATA.medians.calls, y0: minHeld, y1: maxHeld, line: { color: '#475569', dash: 'dash', width: 1 } },
+          { type: 'line', x0: minCalls, x1: maxCalls, y0: DATA.medians.held, y1: DATA.medians.held, line: { color: '#475569', dash: 'dash', width: 1 } }
         ]
       }, { displayModeBar: false, responsive: true });
 
@@ -257,40 +256,30 @@
       }, { displayModeBar: false, responsive: true });
     }
 
-    function applyPreset(calls, conn, conv, held) {
-      document.getElementById('simCalls').value = calls;
-      document.getElementById('simConn').value = conn;
-      document.getElementById('simConv').value = conv;
-      document.getElementById('simHeld').value = held;
-      runSim();
-    }
-
-    async function runSim() {
-      const calls = parseInt(document.getElementById('simCalls').value);
+    function runSim() {
+      const calls = parseInt(document.getElementById('simCalls').value, 10);
       const conn = parseFloat(document.getElementById('simConn').value);
       const conv = parseFloat(document.getElementById('simConv').value);
       const held = parseFloat(document.getElementById('simHeld').value);
 
-      document.getElementById('valCalls').innerText = calls;
+      document.getElementById('valCalls').innerText = calls.toLocaleString();
       document.getElementById('valConn').innerText = conn + '%';
       document.getElementById('valConv').innerText = conv + '%';
       document.getElementById('valHeld').innerText = held + '%';
 
-      const res = await fetch('/api/simulate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          snapshot_id: ACTIVE_ID,
-          monthly_calls: calls,
-          connect_rate: conn,
-          conv_rate: conv,
-          held_rate: held
-        })
-      });
-      const data = await res.json();
-      document.getElementById('simResultHeld').innerText = data.est_held;
+      const estConnects = calls * (conn / 100.0);
+      const estBooked = estConnects * (conv / 100.0);
+      const estHeld = estBooked * (held / 100.0);
+
+      const quota = DATA.snapshot.quota || 10;
+      const attainmentPct = ((estHeld / quota) * 100.0).toFixed(1);
+
+      const allHeld = DATA.reps.map(r => r.held).concat([estHeld]).sort((a, b) => b - a);
+      const rank = allHeld.indexOf(estHeld) + 1;
+
+      document.getElementById('simResultHeld').innerText = estHeld.toFixed(1);
       document.getElementById('simResultMeta').innerText =
-        `${data.attainment_pct}% Quota • Rank #${data.projected_rank}/${data.total_reps} (${data.est_booked} booked)`;
+        `${attainmentPct}% Quota • Rank #${rank}/${allHeld.length} (${estBooked.toFixed(1)} booked)`;
     }
 
     function toggleModal(show) {
@@ -302,7 +291,7 @@
       errEl.classList.add('hidden');
       const payload = {
         label: document.getElementById('snapLabel').value || 'New Snapshot',
-        quota: parseInt(document.getElementById('snapQuota').value) || 10,
+        quota: parseInt(document.getElementById('snapQuota').value, 10) || 10,
         raw_left: document.getElementById('rawLeft').value,
         raw_right: document.getElementById('rawRight').value
       };

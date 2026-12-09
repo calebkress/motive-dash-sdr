@@ -1,5 +1,7 @@
 import re
 from pathlib import Path
+from typing import Optional
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
@@ -23,7 +25,7 @@ class IngestRequest(BaseModel):
     label: str
     quota: int = 10
     raw_left: str
-    raw_right: str | None = None
+    raw_right: Optional[str] = None
 
 
 class SimulateRequest(BaseModel):
@@ -35,7 +37,7 @@ class SimulateRequest(BaseModel):
 
 
 @app.get("/", response_class=HTMLResponse)
-async def dashboard(request: Request, snapshot_id: str | None = None):
+async def dashboard(request: Request, snapshot_id: Optional[str] = None):
     snapshots = load_snapshots()
     active = next((s for s in snapshots if s["id"] == snapshot_id), snapshots[0])
     analytics = compute_dashboard_analytics(active)

@@ -1,7 +1,7 @@
 import csv
 import io
 import re
-from typing import Any
+from typing import Any, Dict, List, Optional
 
 
 HEADER_ALIASES = {
@@ -29,7 +29,7 @@ def _clean_num(val: Any) -> float:
         return 0.0
 
 
-def _map_header(raw_header: str) -> str | None:
+def _map_header(raw_header: str) -> Optional[str]:
     norm = re.sub(r"[^a-z0-9\s]", "", raw_header.lower()).strip()
     for canonical, aliases in HEADER_ALIASES.items():
         if norm in aliases:
@@ -40,7 +40,7 @@ def _map_header(raw_header: str) -> str | None:
     return None
 
 
-def _parse_single_table(raw_text: str) -> list[dict[str, Any]]:
+def _parse_single_table(raw_text: str) -> List[Dict[str, Any]]:
     lines = [line for line in raw_text.strip().splitlines() if line.strip()]
     if len(lines) < 2:
         raise ValueError("Paste must include a header row and at least one data row.")
@@ -50,17 +50,17 @@ def _parse_single_table(raw_text: str) -> list[dict[str, Any]]:
     rows = list(reader)
 
     raw_headers = rows[0]
-    col_map: dict[int, str] = {}
+    col_map: Dict[int, str] = {}
     for idx, h in enumerate(raw_headers):
         mapped = _map_header(h)
         if mapped:
             col_map[idx] = mapped
 
-    parsed_rows: list[dict[str, Any]] = []
+    parsed_rows: List[Dict[str, Any]] = []
     for row in rows[1:]:
         if not any(cell.strip() for cell in row):
             continue
-        item: dict[str, Any] = {}
+        item: Dict[str, Any] = {}
         for idx, canonical in col_map.items():
             if idx >= len(row):
                 continue
@@ -77,7 +77,7 @@ def _parse_single_table(raw_text: str) -> list[dict[str, Any]]:
     return parsed_rows
 
 
-def parse_leaderboard_paste(raw_left: str, raw_right: str | None = None) -> list[dict[str, Any]]:
+def parse_leaderboard_paste(raw_left: str, raw_right: Optional[str] = None) -> List[Dict[str, Any]]:
     left_rows = _parse_single_table(raw_left)
 
     if raw_right and raw_right.strip():
@@ -86,7 +86,7 @@ def parse_leaderboard_paste(raw_left: str, raw_right: str | None = None) -> list
             (r.get("held"), r.get("held_rate"), r.get("calls")): r
             for r in right_rows
         }
-        stitched: list[dict[str, Any]] = []
+        stitched: List[Dict[str, Any]] = []
         for idx, lrow in enumerate(left_rows):
             key = (lrow.get("held"), lrow.get("held_rate"), lrow.get("calls"))
             rrow = right_by_key.get(key) or (right_rows[idx] if idx < len(right_rows) else {})
@@ -96,7 +96,7 @@ def parse_leaderboard_paste(raw_left: str, raw_right: str | None = None) -> list
     else:
         rows = left_rows
 
-    normalized: list[dict[str, Any]] = []
+    normalized: List[Dict[str, Any]] = []
     for r in rows:
         if not r.get("name"):
             continue

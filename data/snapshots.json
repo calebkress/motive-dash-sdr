@@ -1,0 +1,203 @@
+[
+  {
+    "id": "q4-qtd",
+    "label": "Q4 (Quarter-to-Date)",
+    "quota": 30,
+    "reps": [
+      {
+        "name": "Benjamin Brittan",
+        "team": "ENT SDR",
+        "booked": 37,
+        "conv_rate": 21.0,
+        "held": 33,
+        "held_rate": 92.0,
+        "calls": 1905,
+        "connect_rate": 12.0,
+        "prospects": 574
+      },
+      {
+        "name": "Elle Kirby",
+        "team": "ENT SDR",
+        "booked": 33,
+        "conv_rate": 23.0,
+        "held": 29,
+        "held_rate": 91.0,
+        "calls": 1285,
+        "connect_rate": 9.0,
+        "prospects": 483
+      },
+      {
+        "name": "Ayo Damolekun",
+        "team": "ENT SDR",
+        "booked": 28,
+        "conv_rate": 13.0,
+        "held": 25,
+        "held_rate": 96.0,
+        "calls": 1481,
+        "connect_rate": 15.0,
+        "prospects": 307
+      },
+      {
+        "name": "Sydney Lasher",
+        "team": "ENT SDR",
+        "booked": 34,
+        "conv_rate": 16.0,
+        "held": 23,
+        "held_rate": 72.0,
+        "calls": 1622,
+        "connect_rate": 14.0,
+        "prospects": 584
+      },
+      {
+        "name": "Canon Smith",
+        "team": "ENT SDR",
+        "booked": 17,
+        "conv_rate": 18.0,
+        "held": 20,
+        "held_rate": 91.0,
+        "calls": 747,
+        "connect_rate": 12.0,
+        "prospects": 352
+      },
+      {
+        "name": "Mason Scott",
+        "team": "ENT SDR",
+        "booked": 28,
+        "conv_rate": 24.0,
+        "held": 19,
+        "held_rate": 79.0,
+        "calls": 1832,
+        "connect_rate": 6.0,
+        "prospects": 438
+      },
+      {
+        "name": "Maisie Snell",
+        "team": "ENT SDR",
+        "booked": 26,
+        "conv_rate": 20.0,
+        "held": 19,
+        "held_rate": 86.0,
+        "calls": 944,
+        "connect_rate": 11.0,
+        "prospects": 212
+      },
+      {
+        "name": "Yusuf Sterling",
+        "team": "ENT SDR",
+        "booked": 18,
+        "conv_rate": 14.0,
+        "held": 16,
+        "held_rate": 89.0,
+        "calls": 942,
+        "connect_rate": 13.0,
+        "prospects": 350
+      },
+      {
+        "name": "Gabriella Vasquez",
+        "team": "ENT SDR",
+        "booked": 22,
+        "conv_rate": 8.0,
+        "held": 14,
+        "held_rate": 78.0,
+        "calls": 1937,
+        "connect_rate": 13.0,
+        "prospects": 590
+      },
+      {
+        "name": "Jack Davin",
+        "team": "ENT SDR",
+        "booked": 16,
+        "conv_rate": 15.0,
+        "held": 14,
+        "held_rate": 82.0,
+        "calls": 1610,
+        "connect_rate": 0.0,
+        "prospects": 0
+      }
+    ]
+  },
+  {
+    "id": "nov-full",
+    "label": "November (Full Month)",
+    "quota": 10,
+    "reps": [
+      {
+        "name": "Benjamin Brittan",
+        "team": "ENT SDR",
+        "booked": 12,
+        "conv_rate": 18.0,
+        "held": 14,
+        "held_rate": 88.0,
+        "calls": 790,
+        "connect_rate": 11.0,
+        "prospects": 238
+      },
+      {
+        "name": "Sydney Lasher",
+        "team": "ENT SDR",
+        "booked": 13,
+        "conv_rate": 17.0,
+        "held": 13,
+        "held_rate": 68.0,
+        "calls": 737,
+        "connect_rate": 12.0,
+        "prospects": 246
+      },
+      {
+        "name": "Elle Kirby",
+        "team": "ENT SDR",
+        "booked": 13,
+        "conv_rate": 27.0,
+        "held": 11,
+        "held_rate": 92.0,
+        "calls": 521,
+        "connect_rate": 7.0,
+        "prospects": 216
+      },
+      {
+        "name": "Ayo Damolekun",
+        "team": "ENT SDR",
+        "booked": 11,
+        "conv_rate": 10.0,
+        "held": 10,
+        "held_rate": 100.0,
+        "calls": 612,
+        "connect_rate": 13.0,
+        "prospects": 116
+      },
+      {
+        "name": "Mason Scott",
+        "team": "ENT SDR",
+        "booked": 15,
+        "conv_rate": 27.0,
+        "held": 9,
+        "held_rate": 69.0,
+        "calls": 752,
+        "connect_rate": 7.0,
+        "prospects": 150
+      },
+      {
+        "name": "Yusuf Sterling",
+        "team": "ENT SDR",
+        "booked": 11,
+        "conv_rate": 12.0,
+        "held": 9,
+        "held_rate": 82.0,
+        "calls": 629,
+        "connect_rate": 12.0,
+        "prospects": 218
+      },
+      {
+        "name": "Jack Davin",
+        "team": "ENT SDR",
+        "booked": 7,
+        "conv_rate": 14.0,
+        "held": 8,
+        "held_rate": 80.0,
+        "calls": 738,
+        "connect_rate": 6.0,
+        "prospects": 156
+      }
+    ]
+  }
+]
